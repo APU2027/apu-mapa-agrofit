@@ -2,7 +2,7 @@ name: Defesa Civil PR - IDAP
 on:
   workflow_dispatch:
   schedule:
-    - cron: '*/5 * * * *'
+    - cron: '2-57/5 * * * *'
   push:
     branches: [main]
     paths:

@@ -1,0 +1,45 @@
+name: SIMEPAR - Jaguariaiva
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '4-59/5 * * * *'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/simepar.yml'
+      - 'filter_simepar.py'
+      - 'test_simepar.py'
+permissions:
+  contents: write
+concurrency:
+  group: simepar
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Testar validacao
+        run: python -m unittest -v test_simepar
+      - name: Coletar fonte publica
+        run: python filter_simepar.py
+      - name: Publicar dados validados
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/simepar.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Atualiza medicao SIMEPAR"
+            for attempt in 1 2 3; do
+              if git pull --rebase origin main && git push; then
+                exit 0
+              fi
+              git rebase --abort 2>/dev/null || true
+              sleep "$((attempt * 3))"
+            done
+            exit 1
+          fi
