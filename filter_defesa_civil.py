@@ -8,6 +8,7 @@ import time
 import unicodedata
 import urllib.request
 import xml.etree.ElementTree as ET
+from reliability import atomic_json, retry_collect
 
 URL = "https://idapfile.mdr.gov.br/idap/api/rss/cap"
 CAP = "{urn:oasis:names:tc:emergency:cap:1.2}"
@@ -30,7 +31,7 @@ def relevant(info):
     return False
 def main():
     now=int(time.time())
-    with urllib.request.urlopen(urllib.request.Request(URL,headers={"User-Agent":"APU-IDAP/1.0"}),timeout=90) as r:
+    with urllib.request.urlopen(urllib.request.Request(URL,headers={"User-Agent":"APU-IDAP/1.0"}),timeout=45) as r:
         body=r.read(LIMIT+1)
         if len(body)>LIMIT: raise ValueError("feed excede limite")
         if r.headers.get("Content-Length") and len(body)!=int(r.headers["Content-Length"]): raise ValueError("feed truncado")
@@ -72,6 +73,6 @@ def main():
         key=int.from_bytes(hashlib.sha256((sender+"|"+ident).encode()).digest()[:4],"big") or 1
         result.update(severity=sev,expires=expires,event=event,id=key)
     DEST.parent.mkdir(exist_ok=True)
-    DEST.write_text(json.dumps(result,ensure_ascii=True,separators=(",",":"))+"\n")
+    atomic_json(DEST, json.dumps(result,ensure_ascii=True,separators=(",",":"))+"\n")
     print("CAP recebidos:",len(alerts),"correspondencias Sengés:",len(candidates))
-if __name__=="__main__": main()
+if __name__=="__main__": retry_collect(main)

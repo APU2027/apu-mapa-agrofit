@@ -1,4 +1,5 @@
 import csv, json, time, unicodedata, collections, sys, urllib.request, pathlib, tempfile, os, re
+from reliability import atomic_json, malformed_allowed, retry_collect
 URL="https://dados.agricultura.gov.br/dataset/6c913699-e82e-4da3-a0a1-fb6c431e367f/resource/d30b30d7-e256-484e-9ab8-cd40974e1238/download/agrofitprodutosformulados.csv"
 KEYS=("soja","milho","feijao","aveia")
 def norm(s):
@@ -47,7 +48,8 @@ def main():
         for k in KEYS:
             if not sets[k] or len(sets[k])>65535 or len(acts[k])<4 or len(weeds[k])<4: raise ValueError("dados insuficientes: "+k)
             result["crops"][k]={"count":len(sets[k]),"active":[x for x,n in acts[k].most_common(4)],"weed":[x for x,n in weeds[k].most_common(4)]}
-        if malformed: raise ValueError("muitas linhas invalidas: "+str(malformed))
+        if not malformed_allowed(seen, malformed): raise ValueError("CSV invalido: linhas validas="+str(seen)+" invalidas="+str(malformed))
+        if malformed: print("::warning::AGROFIT: "+str(malformed)+" linha(s) estruturalmente invalida(s) ignorada(s), dentro da tolerancia")
         print("Linhas invalidas:",malformed)
         if seen<100000: raise ValueError("CSV suspeitamente pequeno")
         dest=pathlib.Path("data/agrofit.json")
@@ -58,6 +60,8 @@ def main():
                 if result["crops"][k]["count"]<0.7*old["crops"][k]["count"]: raise ValueError("queda de registros exige revisao: "+k)
         payload=json.dumps(result,ensure_ascii=True,separators=(",",":"))+"\n"
         if len(payload)>10000: raise ValueError("JSON grande")
-        dest.write_text(payload,encoding="ascii")
+        atomic_json(dest, payload)
         print("Linhas:",seen,"JSON:",len(payload),"Totais:",{k:len(v) for k,v in sets.items()})
-if __name__=="__main__": main()
+if __name__=="__main__":
+    if len(sys.argv)>1: main()
+    else: retry_collect(main)

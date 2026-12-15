@@ -8,6 +8,8 @@ on:
     paths:
       - '.github/workflows/defesa_civil.yml'
       - 'filter_defesa_civil.py'
+      - 'reliability.py'
+      - 'test_reliability.py'
 permissions:
   contents: write
 concurrency:
@@ -16,12 +18,18 @@ concurrency:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 6
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
+      - name: Validar codigo e protecoes
+        run: |
+          python -m py_compile filter_defesa_civil.py reliability.py
+          python -m unittest -v test_reliability
+      - name: Verificar idade anterior
+        run: python reliability.py data/defesa_civil.json 900 || true
       - run: python filter_defesa_civil.py
       - name: Publicar resultado validado
         run: |
@@ -30,6 +38,15 @@ jobs:
           git add data/defesa_civil.json
           if ! git diff --cached --quiet; then
             git commit -m "Atualiza monitor IDAP CAP"
-            git pull --rebase origin main
-            git push
+            for attempt in 1 2 3; do
+              if git pull --rebase origin main && git push; then
+                exit 0
+              fi
+              git rebase --abort 2>/dev/null || true
+              sleep "$((attempt * 3))"
+            done
+            exit 1
           fi
+      - name: Diagnostico final de atualizacao
+        if: always()
+        run: python reliability.py data/defesa_civil.json 900
