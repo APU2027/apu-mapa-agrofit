@@ -1,0 +1,2 @@
+# APU Cloud 1.0
+Coordenadas regionais arredondadas. Open-Meteo: estimativas de modelo, NASA POWER: chuva historica com data final, IDAP: feed oficial se atualizado ate 15 min. DC -1 desconhecido, 0 nenhum alerta retornado. Indice heuristico, nao probabilidade. Operacoes 0 verificar no campo, 1 atencao, 2 reavaliar. Sem autorizacao agronomica. Falha meteorologica preserva ultimo JSON; consumidor rejeita dados antigos. NASA ausente = null. Execucao horaria e 06h BRT sujeita a atrasos. Uso da API aberta sujeito aos termos do provedor. Sem SIMEPAR ou INMET.

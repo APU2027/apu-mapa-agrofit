@@ -1,0 +1,43 @@
+name: APU Inteligencia Agricola Cloud
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '7 * * * *'
+    - cron: '0 9 * * *'
+  push:
+    branches: [main]
+    paths:
+      - cloud_agricola.py
+      - test_cloud_agricola.py
+      - .github/workflows/cloud_agricola.yml
+permissions:
+  contents: write
+concurrency:
+  group: apu-cloud-agricola
+  cancel-in-progress: false
+jobs:
+  analisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Testes de validacao
+        run: python -m unittest -v test_cloud_agricola
+      - name: Coletar e analisar
+        run: python cloud_agricola.py
+      - name: Publicar JSON validado
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/inteligencia.json data/boletim.json
+          git diff --cached --quiet && exit 0
+          git commit -m 'Atualizar inteligencia e boletim agricola'
+          for attempt in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            git rebase --abort || true
+            sleep 5
+          done
+          exit 1
