@@ -1,0 +1,35 @@
+{
+  "bcb": {
+    "buy": 5.725,
+    "change": -0.754,
+    "date": "2026-12-17",
+    "sell": 5.7256,
+    "stamp": 1797523825
+  },
+  "deral": {
+    "date": "2026-12-17",
+    "market": "ATACADO_PR",
+    "prices": {
+      "feijao": {
+        "change": 0.0,
+        "price": 319.93
+      },
+      "milho": {
+        "change": -1.6177,
+        "price": 52.91
+      },
+      "soja": {
+        "change": -0.0505,
+        "price": 138.67
+      },
+      "trigo": {
+        "change": 0.0,
+        "price": 81.1
+      }
+    },
+    "source_url": "https://www.agricultura.pr.gov.br/sites/seab/files/documento/2026-12/17-12-2026-impressao.xlsx",
+    "stamp": 1797476400,
+    "unit": "BRL/60KG"
+  },
+  "schema": 1
+}
